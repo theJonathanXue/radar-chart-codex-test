@@ -1,34 +1,48 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
+import { useMemo, useRef } from 'react'
 import './App.css'
+import { ConfigPanel } from './components/ConfigPanel'
+import { ExportButtons } from './components/ExportButtons'
+import { RadarChart } from './components/RadarChart'
+import { useRadarState } from './hooks/useRadarState'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const { state, validation, setVariableCount, setScaleMode, setScaleValue, setPoint, reset } =
+    useRadarState()
+  const svgRef = useRef<SVGSVGElement | null>(null)
+
+  const numericRangeLabel = useMemo(() => {
+    if (state.config.scaleMode !== 'numeric') {
+      return 'Scale: none'
+    }
+
+    const { min, max, step } = state.config.scale
+    const suffix = step ? ` (step ${step})` : ''
+    return `Scale: ${min} to ${max}${suffix}`
+  }, [state.config.scale, state.config.scaleMode])
 
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
+    <main className="app-shell">
+      <section className="panel">
+        <h1>Radar Chart Builder</h1>
+        <p className="subtitle">Session-only chart editor with SVG and PNG export.</p>
+        <ConfigPanel
+          config={state.config}
+          validation={validation}
+          onVariableCountChange={setVariableCount}
+          onScaleModeChange={setScaleMode}
+          onScaleValueChange={setScaleValue}
+          onReset={reset}
+        />
+      </section>
+      <section className="workspace">
+        <div className="chart-meta">
+          <span>{`Variables: ${state.config.variableCount}`}</span>
+          <span>{numericRangeLabel}</span>
+        </div>
+        <RadarChart config={state.config} points={state.points} onPointChange={setPoint} svgRef={svgRef} />
+        <ExportButtons svgRef={svgRef} isDisabled={!validation.isValid} />
+      </section>
+    </main>
   )
 }
 
